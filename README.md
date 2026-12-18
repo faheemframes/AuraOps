@@ -4,6 +4,27 @@
 
 ---
 
+## UI Preview (No Setup Required)
+
+View the rendered frontend directly here or download the printable 4-page deck: **[`docs/AuraOps_UI_Preview.pdf`](docs/AuraOps_UI_Preview.pdf)**.
+
+### Landing Page
+![AuraOps Landing Page](docs/screenshots/landing-page.png)
+
+### Floating AI Chat Widget *(demo conversation)*
+Showcases multi-turn natural language booking with visible tool-invocation tags (`faq_lookup`, `calendar_list_slots`, `calendar_create_event`, `db_log_booking`, `predict_no_show`).
+
+![AuraOps AI Chat Widget](docs/screenshots/chat-widget.png)
+
+### Admin Authentication & Operations Dashboard *(seeded sample data)*
+Protected by `X-Admin-API-Key` and backed by live `/admin/stats` and `/admin/bookings/today` queries.
+
+| Admin Sign-In | Operations Dashboard |
+|---|---|
+| ![AuraOps Admin Login](docs/screenshots/admin-login.png) | ![AuraOps Admin Dashboard](docs/screenshots/admin-dashboard.png) |
+
+---
+
 ## 🌟 Key Capabilities (Aligned with Enterprise AI Stack)
 
 1. **RAG Knowledge Base with Qdrant Vector DB**: Semantic search across business policies, operating hours, and service catalogs powered by `qdrant-client` and dense embeddings.
@@ -49,6 +70,9 @@ auraops/
 │       └── ml.py                # Pydantic ML schemas
 ├── evals/
 │   └── evaluate_agent.py        # Benchmark evaluation harness (accuracy, latency, quality)
+├── docs/
+│   ├── AuraOps_UI_Preview.pdf   # Printable 4-page frontend UI preview deck
+│   └── screenshots/             # Rendered UI screenshots embedded in README
 ├── frontend/
 │   ├── src/
 │   │   ├── App.jsx              # React SPA (landing page, chat widget, admin dashboard)
