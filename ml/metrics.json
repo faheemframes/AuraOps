@@ -1,0 +1,23 @@
+{
+  "train_rows": 84071,
+  "test_rows": 26450,
+  "test_from": "2016-06-01",
+  "test_no_show_rate": 0.1846,
+  "results": {
+    "always_base_rate": {
+      "roc_auc": 0.5,
+      "pr_auc": 0.1846,
+      "brier": 0.151
+    },
+    "logistic_regression": {
+      "roc_auc": 0.6637,
+      "pr_auc": 0.2932,
+      "brier": 0.1452
+    },
+    "hist_gradient_boosting": {
+      "roc_auc": 0.727,
+      "pr_auc": 0.332,
+      "brier": 0.1367
+    }
+  }
+}

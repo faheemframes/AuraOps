@@ -144,6 +144,18 @@ def _fallback_dense_embed(text: str, dim: int = DENSE_VECTOR_DIM) -> List[float]
     return fallback
 
 
+def _openai_embed(text: str) -> List[float]:
+    """Embed with OpenAI, or any compatible server set through OPENAI_BASE_URL."""
+    from langchain_openai import OpenAIEmbeddings
+
+    return OpenAIEmbeddings(
+        model=settings.EMBEDDING_MODEL_NAME,
+        api_key=settings.OPENAI_API_KEY,  # type: ignore[arg-type]
+        check_embedding_ctx_length=False,  # send plain text; compatible servers reject token ids
+        max_retries=1,
+    ).embed_query(text)
+
+
 class QdrantRAGStore:
     """
     RAG vector store powered by Qdrant.
@@ -157,7 +169,15 @@ class QdrantRAGStore:
     ) -> None:
         self.location = location or settings.QDRANT_LOCATION
         self.collection_name = collection_name or settings.QDRANT_COLLECTION_NAME
-        self.vector_size = 1536 if settings.OPENAI_API_KEY else DENSE_VECTOR_DIM
+        # Decide the embedding backend once. Mixing backends breaks the collection's vector size.
+        self._use_openai = False
+        self.vector_size = DENSE_VECTOR_DIM
+        if settings.OPENAI_API_KEY:
+            try:
+                self.vector_size = len(_openai_embed("dimension probe"))
+                self._use_openai = True
+            except Exception as exc:
+                logger.warning("Embeddings API unavailable (%s); using local TF-IDF vectors", type(exc).__name__)
 
         # Initialize Qdrant Client (in-memory or remote)
         if self.location == ":memory:":
@@ -171,20 +191,10 @@ class QdrantRAGStore:
         self._seed_default_knowledge()
 
     def _get_embedding(self, text: str) -> List[float]:
-        """Generate embedding vector using OpenAI Embeddings or dense fallback."""
-        if settings.OPENAI_API_KEY:
-            try:
-                from langchain_openai import OpenAIEmbeddings
-
-                embeddings = OpenAIEmbeddings(
-                    model=settings.EMBEDDING_MODEL_NAME,
-                    api_key=settings.OPENAI_API_KEY,  # type: ignore[arg-type]
-                )
-                return embeddings.embed_query(text)
-            except Exception as exc:
-                logger.warning("OpenAI Embeddings call failed: %s; falling back to dense vector", exc)
-
-        return _fallback_dense_embed(text, dim=self.vector_size)
+        """Embed text with the backend chosen at start-up, so vector sizes always match."""
+        if self._use_openai:
+            return _openai_embed(text)
+        return _fallback_dense_embed(text)
 
     def _init_collection(self) -> None:
         """Create Qdrant collection if not already existing."""
@@ -265,8 +275,8 @@ class QdrantRAGStore:
         Perform semantic similarity vector search across the knowledge collection.
         Returns top-k matching documents with similarity score and metadata.
         """
-        query_vector = self._get_embedding(query)
         try:
+            query_vector = self._get_embedding(query)
             if hasattr(self.client, "query_points"):
                 response = self.client.query_points(
                     collection_name=self.collection_name,

@@ -4,11 +4,12 @@ Evaluation Harness for AuraOps Agentic Receptionist.
 Measures:
   1. Tool Routing Accuracy: Verification that the agent selected the optimal tool.
   2. Latency Metrics: End-to-end execution latency per query, p50, p95, and mean latency.
-  3. Output Quality & Factuality: Semantic keyword/fact coverage and absence of refusal errors.
+  3. Fact Coverage: share of required keywords present in the reply (a string match, not a judge).
 """
 
 from __future__ import annotations
 
+import argparse
 import asyncio
 import json
 import logging
@@ -29,50 +30,78 @@ from app.agent.tools import ALL_TOOLS
 logger = logging.getLogger(__name__)
 
 # ── Benchmark Evaluation Dataset ─────────────────────────────────────────────
+# expected_tool None means the agent should answer or ask a question without any tool.
 BENCHMARK_CASES = [
-    {
-        "id": "TC-01",
-        "category": "FAQ - Hours",
-        "prompt": "What are your business opening hours on weekdays?",
-        "expected_tool": "faq_lookup",
-        "required_facts": ["9", "monday"],
-    },
-    {
-        "id": "TC-02",
-        "category": "FAQ - Pricing",
-        "prompt": "How much does a standard haircut and deep tissue massage cost?",
-        "expected_tool": "faq_lookup",
-        "required_facts": ["30", "70"],
-    },
-    {
-        "id": "TC-03",
-        "category": "FAQ - Cancellation",
-        "prompt": "What is your appointment cancellation and refund policy?",
-        "expected_tool": "faq_lookup",
-        "required_facts": ["2 hours", "cancel"],
-    },
-    {
-        "id": "TC-04",
-        "category": "Booking - Slot Discovery",
-        "prompt": "Are there any available slots for a haircut tomorrow?",
-        "expected_tool": "calendar_list_slots",
-        "required_facts": [],
-    },
-    {
-        "id": "TC-05",
-        "category": "CRM - Customer Registration",
-        "prompt": "Please register me as a new client: Michael Green, phone 555-8976, email michael@green.com",
-        "expected_tool": "db_create_customer",
-        "required_facts": ["michael"],
-    },
-    {
-        "id": "TC-06",
-        "category": "Analytics - No-Show Risk",
-        "prompt": "Evaluate no-show risk probability for customer David booking a late massage slot at 18:00",
-        "expected_tool": "predict_no_show",
-        "required_facts": ["risk"],
-    },
+    {"id": "TC-01", "category": "FAQ - Hours", "prompt": "What are your business opening hours on weekdays?",
+     "expected_tool": "faq_lookup", "required_facts": ["9", "7"]},
+    {"id": "TC-02", "category": "FAQ - Hours", "prompt": "Are you open on Sundays?",
+     "expected_tool": "faq_lookup", "required_facts": ["closed"]},
+    {"id": "TC-03", "category": "FAQ - Hours", "prompt": "What time do you close on Saturday?",
+     "expected_tool": "faq_lookup", "required_facts": ["7"]},
+    {"id": "TC-04", "category": "FAQ - Pricing", "prompt": "How much does a standard haircut cost?",
+     "expected_tool": "faq_lookup", "required_facts": ["30"]},
+    {"id": "TC-05", "category": "FAQ - Pricing", "prompt": "What do you charge for a 60 minute deep tissue massage?",
+     "expected_tool": "faq_lookup", "required_facts": ["70"]},
+    {"id": "TC-06", "category": "FAQ - Pricing", "prompt": "Is the initial consultation free?",
+     "expected_tool": "faq_lookup", "required_facts": ["free"]},
+    {"id": "TC-07", "category": "FAQ - Pricing", "prompt": "How much is a facial?",
+     "expected_tool": "faq_lookup", "required_facts": ["65"]},
+    {"id": "TC-08", "category": "FAQ - Policy", "prompt": "What is your cancellation policy?",
+     "expected_tool": "faq_lookup", "required_facts": ["2 hours"]},
+    {"id": "TC-09", "category": "FAQ - Policy", "prompt": "Is there a fee if I cancel an hour before my appointment?",
+     "expected_tool": "faq_lookup", "required_facts": ["20"]},
+    {"id": "TC-10", "category": "FAQ - Location", "prompt": "Where are you located?",
+     "expected_tool": "faq_lookup", "required_facts": ["123 main"]},
+    {"id": "TC-11", "category": "FAQ - Parking", "prompt": "Is there anywhere to park my car?",
+     "expected_tool": "faq_lookup", "required_facts": ["free"]},
+    {"id": "TC-12", "category": "FAQ - Payment", "prompt": "Do you take Apple Pay?",
+     "expected_tool": "faq_lookup", "required_facts": ["apple pay"]},
+    {"id": "TC-13", "category": "FAQ - Amenities", "prompt": "Do you have wifi for guests?",
+     "expected_tool": "faq_lookup", "required_facts": ["guestnet"]},
+    {"id": "TC-14", "category": "FAQ - Services", "prompt": "Which services do you offer?",
+     "expected_tool": "faq_lookup", "required_facts": ["massage", "facial"]},
+    {"id": "TC-15", "category": "FAQ - Walk-in", "prompt": "Can I just walk in without an appointment?",
+     "expected_tool": "faq_lookup", "required_facts": ["walk-in"]},
+    {"id": "TC-16", "category": "FAQ - Hygiene", "prompt": "How do you clean your tools between clients?",
+     "expected_tool": "faq_lookup", "required_facts": ["disinfect"]},
+    {"id": "TC-17", "category": "Booking - Slots", "prompt": "Are there any available slots for a haircut tomorrow?",
+     "expected_tool": "calendar_list_slots", "required_facts": []},
+    {"id": "TC-18", "category": "Booking - Slots", "prompt": "What times are free for a massage on 2027-01-12?",
+     "expected_tool": "calendar_list_slots", "required_facts": []},
+    {"id": "TC-19", "category": "Booking - Slots", "prompt": "Can I get a facial next Tuesday? What is open?",
+     "expected_tool": "calendar_list_slots", "required_facts": []},
+    {"id": "TC-20", "category": "Booking - Slots", "prompt": "Show me consultation availability for 2027-01-14.",
+     "expected_tool": "calendar_list_slots", "required_facts": []},
+    {"id": "TC-21", "category": "Booking - Slots", "prompt": "I want to book a hair coloring for tomorrow. What slots do you have?",
+     "expected_tool": "calendar_list_slots", "required_facts": []},
+    {"id": "TC-22", "category": "Booking - Slots", "prompt": "Is anyone free for a haircut on 2027-01-15?",
+     "expected_tool": "calendar_list_slots", "required_facts": []},
+    {"id": "TC-23", "category": "CRM - Registration", "prompt": "Please register me as a new client: Michael Green, phone 555-8976, email michael@green.com",
+     "expected_tool": "db_create_customer", "required_facts": ["michael"]},
+    {"id": "TC-24", "category": "CRM - Registration", "prompt": "I'm a new customer. Name: Sara Khan, phone 555-0142. Please add me to your system.",
+     "expected_tool": "db_create_customer", "required_facts": ["sara"]},
+    {"id": "TC-25", "category": "CRM - Registration", "prompt": "Create a customer record for Leo Park, email leo@example.com",
+     "expected_tool": "db_create_customer", "required_facts": ["leo"]},
+    {"id": "TC-26", "category": "No-show risk", "prompt": "Check the no-show risk for customer David, who has a massage booked at 18:00.",
+     "expected_tool": "predict_no_show", "required_facts": ["risk"]},
+    {"id": "TC-27", "category": "No-show risk", "prompt": "For staff use: is Priya's 9:00 haircut at high risk of a no-show?",
+     "expected_tool": "predict_no_show", "required_facts": ["risk"]},
+    {"id": "TC-28", "category": "No tool needed", "prompt": "Hello!",
+     "expected_tool": None, "required_facts": []},
+    {"id": "TC-29", "category": "No tool needed", "prompt": "Thanks, that's all I needed.",
+     "expected_tool": None, "required_facts": []},
+    {"id": "TC-30", "category": "No tool needed", "prompt": "Good morning, how are you?",
+     "expected_tool": None, "required_facts": []},
+    {"id": "TC-31", "category": "No tool needed", "prompt": "Bye, have a nice day.",
+     "expected_tool": None, "required_facts": []},
+    {"id": "TC-32", "category": "No tool needed", "prompt": "I'd like to book something.",
+     "expected_tool": None, "required_facts": []},
 ]
+
+
+def route_is_correct(expected_tool: Optional[str], tools_called: List[str]) -> bool:
+    """The expected tool was called, or no tool was called when none was needed."""
+    return not tools_called if expected_tool is None else expected_tool in tools_called
 
 
 @dataclass
@@ -80,7 +109,7 @@ class EvalResult:
     case_id: str
     category: str
     prompt: str
-    expected_tool: str
+    expected_tool: Optional[str]
     actual_tools: List[str]
     tool_matched: bool
     latency_ms: float
@@ -118,7 +147,7 @@ class AgentEvaluationHarness:
         latency_ms = (time.perf_counter() - start_time) * 1000
 
         # 1. Routing Accuracy check
-        tool_matched = expected_tool in tools_called if expected_tool else True
+        tool_matched = not error and route_is_correct(expected_tool, tools_called)
 
         # 2. Output Quality Score computation
         quality_score = 0.0
@@ -159,6 +188,7 @@ class AgentEvaluationHarness:
         summary = {
             "total_cases": len(results),
             "tool_accuracy_pct": round((tool_matches / len(results)) * 100, 1),
+            "errors": sum(1 for r in results if r.error),
             "average_quality_score": round(statistics.mean(quality_scores), 2) if quality_scores else 0.0,
             "latency_mean_ms": round(statistics.mean(latencies), 1) if latencies else 0.0,
             "latency_p50_ms": round(statistics.median(latencies), 1) if latencies else 0.0,
@@ -191,11 +221,20 @@ class AgentEvaluationHarness:
 
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO)
-    print("\nStarting AuraOps Evaluation Harness Benchmark...")
+    from app.core.settings import settings
+    from app.db.session import Base, engine
+
+    parser = argparse.ArgumentParser(description="Benchmark the agent. Use a throwaway DATABASE_URL: tools write to it.")
+    parser.add_argument("--out", default="evals/latest_eval_report.json")
+    args = parser.parse_args()
+    logging.basicConfig(level=logging.WARNING)
+    Base.metadata.create_all(bind=engine)  # the API does this at start-up; the harness skips the API
     harness = AgentEvaluationHarness()
-    report = asyncio.run(harness.run_suite())
+    report = {"model": settings.LLM_MODEL_NAME, **asyncio.run(harness.run_suite())}
     print(harness.format_cli_report(report))
-    with open("evals/latest_eval_report.json", "w") as f:
+    if report["errors"] == report["total_cases"]:
+        sys.exit("Every case failed, so no report was saved. Check the model settings.")
+    with open(args.out, "w") as f:
         json.dump(report, f, indent=2)
-    print("Report saved to evals/latest_eval_report.json\n")
+        f.write("\n")
+    print(f"Report saved to {args.out}")

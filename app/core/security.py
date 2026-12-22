@@ -4,6 +4,7 @@ Security utilities including admin authentication and in-memory rate limiting.
 
 from __future__ import annotations
 
+import secrets
 import time
 import logging
 from collections import defaultdict
@@ -20,7 +21,9 @@ def verify_admin_key(api_key: str = Depends(api_key_header)) -> str:
     """
     Dependency to verify the incoming X-Admin-API-Key header against the settings.
     """
-    if api_key != settings.ADMIN_API_KEY:
+    if not settings.ADMIN_API_KEY:
+        raise HTTPException(status_code=503, detail="Admin access is not configured")
+    if not secrets.compare_digest(api_key.encode(), settings.ADMIN_API_KEY.encode()):
         logger.warning("Unauthorized admin access attempt with invalid API key.")
         raise HTTPException(
             status_code=403,

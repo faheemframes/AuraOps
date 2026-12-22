@@ -7,7 +7,7 @@ services:
     restart: always
     environment:
       POSTGRES_USER: receptionist
-      POSTGRES_PASSWORD: secretpassword_987
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: receptionist_prod
     ports:
       - "5432:5432"
@@ -25,11 +25,11 @@ services:
     depends_on:
       - db
     environment:
-      - DATABASE_URL=postgresql://receptionist:secretpassword_987@db:5432/receptionist_prod
+      - DATABASE_URL=postgresql://receptionist:${POSTGRES_PASSWORD}@db:5432/receptionist_prod
       - OPENAI_API_KEY=${OPENAI_API_KEY}
       - LLM_MODEL_NAME=${LLM_MODEL_NAME:-gpt-4o-mini}
       - LLM_TEMPERATURE=${LLM_TEMPERATURE:-0.3}
-      - ADMIN_API_KEY=${ADMIN_API_KEY:-dev_secret_key_123}
+      - ADMIN_API_KEY=${ADMIN_API_KEY:?set ADMIN_API_KEY in .env}
       - CHAT_RATE_LIMIT_PER_MINUTE=${CHAT_RATE_LIMIT_PER_MINUTE:-60}
       - QDRANT_LOCATION=${QDRANT_LOCATION:-:memory:}
       - QDRANT_COLLECTION_NAME=${QDRANT_COLLECTION_NAME:-business_knowledge}

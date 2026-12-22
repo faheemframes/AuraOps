@@ -34,7 +34,7 @@ class Settings:
     LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO").upper()
 
     # ── Security ───────────────────────────────────────────
-    ADMIN_API_KEY: str = os.getenv("ADMIN_API_KEY", "dev_secret_key_123")
+    ADMIN_API_KEY: str = os.getenv("ADMIN_API_KEY", "")  # empty = admin routes closed
     CHAT_RATE_LIMIT_PER_MINUTE: int = int(os.getenv("CHAT_RATE_LIMIT_PER_MINUTE", "60"))
 
     # ── Database ───────────────────────────────────────────
@@ -58,12 +58,6 @@ class Settings:
     QDRANT_LOCATION: str = os.getenv("QDRANT_LOCATION", ":memory:")
     QDRANT_COLLECTION_NAME: str = os.getenv("QDRANT_COLLECTION_NAME", "business_knowledge")
     EMBEDDING_MODEL_NAME: str = os.getenv("EMBEDDING_MODEL_NAME", "text-embedding-3-small")
-
-    # ── Cloud / Azure OpenAI (Optional) ────────────────────
-    AZURE_OPENAI_ENDPOINT: str = os.getenv("AZURE_OPENAI_ENDPOINT", "")
-    AZURE_OPENAI_API_KEY: str = os.getenv("AZURE_OPENAI_API_KEY", "")
-    AZURE_OPENAI_DEPLOYMENT_NAME: str = os.getenv("AZURE_OPENAI_DEPLOYMENT_NAME", "")
-    OPENAI_API_VERSION: str = os.getenv("OPENAI_API_VERSION", "2024-02-01")
 
 
 settings = Settings()

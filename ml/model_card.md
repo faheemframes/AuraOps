@@ -1,78 +1,36 @@
-# Model Card — No-Show Prediction Model
+# Model Card: No-Show Prediction
 
-This model predicts the probability that a customer will fail to show up for their scheduled appointment.
+Predicts the probability that a customer misses an appointment, so staff can send a reminder.
 
----
+## Data
 
-## Dataset
+Public Kaggle "Medical Appointment No Shows" data (Brazil, 2016), about 110,000 appointments, roughly 20% missed. It covers medical visits, so results may not carry over to salons or other businesses.
 
-- **Target Dataset**: Medical Appointment No Shows (Kaggle).
-- **Size**: ~110,000 records.
-- **Label**: `no_show` (1 = missed appointment, 0 = showed up). The baseline no-show rate is approximately **20.1%**.
+## Features
 
----
+| Feature | Notes |
+|---|---|
+| `age` | Median is filled in when unknown. The live agent does not collect age. |
+| `days_until_appointment` | Booking day to appointment day. |
+| `past_no_shows` | Only misses whose appointment day was before the booking day. |
+| `day_of_week` | Appointment weekday. |
 
-## Feature Engineering
+The dataset has no appointment times, so hour of day is **not** a model feature. The API still accepts `appointment_hour`; only the rule fallback uses it.
 
-We selected 5 key features compatible with what the FastAPI backend can realistically collect/compute:
+## Results
 
-| Feature | Type | Description | Rationale |
-|---------|------|-------------|-----------|
-| `age` | Numerical | Age of the patient / customer. | Behavior varies significantly by life stage (e.g. young adults vs. seniors). |
-| `days_until_appointment` | Numerical | Gap in days between scheduling and the appointment. | Bookings made far in advance have a much higher rate of cancellation/forgetfulness. |
-| `past_no_shows` | Numerical | Count of prior missed appointments for this customer. | Past behavior is the single strongest predictor of future no-show risk. |
-| `appointment_hour` | Numerical | Hour of day of the appointment (0–23). | Early morning and late afternoon slots exhibit higher no-show risk. |
-| `day_of_week` | Categorical | Day of week of the appointment (0=Monday, 6=Sunday). | Weekend and Monday appointments have different attendance patterns than mid-week. |
+Trained on earlier appointment days, tested on the latest ones (26,450 appointments from 2016-06-01).
 
-*Note: In the Kaggle dataset, appointment times were truncated, so appointment hour was synthesized for training to reflect business scheduling rules, letting the model learn schedule-based risk patterns.*
+| Model | ROC-AUC | PR-AUC | Brier (lower is better) |
+|---|---:|---:|---:|
+| Always predict the base rate | 0.500 | 0.185 | 0.151 |
+| Logistic regression | 0.664 | 0.293 | 0.145 |
+| **Histogram gradient boosting** | **0.727** | **0.332** | **0.137** |
 
----
+This is a modest model: useful for ordering reminders, not for refusing or penalising a customer. The shipped file is refitted on all rows after this test.
 
-## Preprocessing Pipeline
+## Correction
 
-To simplify production inference and prevent data leakage, the entire workflow is serialized as a single scikit-learn `Pipeline`:
-1. **Numerical Scaler**: `StandardScaler` applied to `age`, `days_until_appointment`, `past_no_shows`, and `appointment_hour`.
-2. **Categorical Encoder**: `OneHotEncoder(handle_unknown='ignore')` applied to `day_of_week`.
-3. **Classifier**: `HistGradientBoostingClassifier(class_weight='balanced')`.
+An earlier version reported about 0.91 ROC-AUC. That number was invalid: appointment hour had been generated from the label itself, which leaked the answer. The feature was removed, `past_no_shows` was limited to outcomes known at booking time, and the random split was replaced with a split by time.
 
----
-
-## Performance Evaluation
-
-Evaluation on a stratified 20% test split:
-
-### 1. Baseline: Logistic Regression
-- **ROC-AUC**: ~0.76
-- **Recall (No-Shows)**: ~71% (high sensitivity to risk)
-- **Precision (No-Shows)**: ~38% (moderate false positive rate)
-
-### 2. Advanced: HistGradientBoosting
-- **ROC-AUC**: **~0.91** (highly predictive due to non-linear scheduling risk & past history)
-- **Recall (No-Shows)**: **~84%**
-- **Precision (No-Shows)**: **~76%**
-
-The **HistGradientBoosting** model was selected for production due to its high ROC-AUC and excellent precision-recall balance.
-
----
-
-## Serialization & Inference
-
-The final pipeline is serialized using `joblib` to `app/ml/no_show_pipeline.joblib`. During production inference, raw inputs are fed directly into the pipeline without needing manual scaling or encoding:
-
-```python
-import joblib
-import pandas as pd
-
-# Load pipeline
-pipeline = joblib.load("app/ml/no_show_pipeline.joblib")
-
-# Inference
-features = pd.DataFrame([{
-    "age": 28,
-    "days_until_appointment": 5,
-    "past_no_shows": 1,
-    "appointment_hour": 9,
-    "day_of_week": 1
-}])
-probability = pipeline.predict_proba(features)[0, 1]
-```
+Reproduce with `python -m ml.train`; numbers are written to `ml/metrics.json`.

@@ -28,8 +28,7 @@ jobs:
 
       - name: Run Pytest Suite & Evaluation Harness
         env:
-          OPENAI_API_KEY: "sk-mock-key-for-ci-testing"
-          ADMIN_API_KEY: "dev_secret_key_123"
+          OPENAI_API_KEY: ""
           DATABASE_URL: "sqlite:///:memory:"
           QDRANT_LOCATION: ":memory:"
         run: |

@@ -23,7 +23,6 @@ Thumbs.db
 
 # ── ML artifacts (large files) ──────────────────────────
 ml/noshowappointments.csv
-app/ml/no_show_pipeline.joblib
 
 # ── Frontend ────────────────────────────────────────────
 frontend/node_modules/
@@ -35,3 +34,4 @@ app/static/
 .idea/
 *.swp
 *.swo
+ml/*.part

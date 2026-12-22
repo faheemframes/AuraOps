@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import os
 import logging
+from typing import Any
 import joblib
 import pandas as pd
 
@@ -35,7 +36,7 @@ def load_model() -> Any | None:
 
 
 def predict_no_show_prob(
-    age: int,
+    age: int | None,
     days_until_appointment: int,
     past_no_shows: int,
     appointment_hour: int,
@@ -45,10 +46,11 @@ def predict_no_show_prob(
     Predict the probability that a patient will be a no-show.
 
     Input features:
-        - age: patient age (>= 0)
+        - age: patient age (>= 0), or None if unknown
         - days_until_appointment: difference in days between scheduled day and appointment day (>= 0)
         - past_no_shows: count of prior no-shows (>= 0)
-        - appointment_hour: hour of day (e.g. 9-18)
+        - appointment_hour: hour of day; used only by the rule fallback, because the
+          training data has no appointment times
         - day_of_week: 0 = Monday ... 6 = Sunday
 
     Returns:
@@ -61,10 +63,9 @@ def predict_no_show_prob(
             features_df = pd.DataFrame(
                 [
                     {
-                        "age": max(0, age),
+                        "age": float("nan") if age is None else max(0, age),
                         "days_until_appointment": max(0, days_until_appointment),
                         "past_no_shows": max(0, past_no_shows),
-                        "appointment_hour": appointment_hour,
                         "day_of_week": day_of_week,
                     }
                 ]
@@ -74,9 +75,9 @@ def predict_no_show_prob(
         except Exception:
             logger.exception("ML prediction execution failed; falling back to heuristic.")
 
-    # Fallback business rule heuristic (aligned with model patterns)
+    # Fallback business rule heuristic (hand-set, not learned from data)
     base = 0.15
-    if age < 30:
+    if age is not None and age < 30:
         base += 0.05
     base += min(0.40, past_no_shows * 0.15)
     base += min(0.20, days_until_appointment * 0.01)

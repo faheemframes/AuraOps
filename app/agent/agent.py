@@ -9,9 +9,12 @@ request and cached, just like the old plain‑chat chain.
 from __future__ import annotations
 
 import logging
+from datetime import datetime
 from typing import Dict, Any, Optional
+from zoneinfo import ZoneInfo
 
 from langchain.agents import AgentExecutor, create_tool_calling_agent
+from langchain_core.callbacks import UsageMetadataCallbackHandler
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_openai import ChatOpenAI
 
@@ -26,7 +29,8 @@ logger = logging.getLogger(__name__)
 # ── System prompt ──────────────────────────────────────────────────────────
 AGENT_SYSTEM_PROMPT = """\
 You are an AI receptionist for a service business (clinics, salons, \
-co‑working spaces).
+co‑working spaces). Today is {today}. Turn words like "tomorrow" into a \
+YYYY-MM-DD date before calling a tool.
 
 ## Your responsibilities
 1. **Classify the customer's intent**: FAQ question, new booking, \
@@ -46,7 +50,8 @@ co‑working spaces).
 4. **Ask clarifying questions** if a booking request is missing the \
    service, date, or time.
 5. **Never fabricate availability** — always use `calendar_list_slots`.
-6. You may call **multiple tools** in a single step when appropriate.
+6. For greetings, thanks and small talk, reply directly without a tool.
+7. You may call **multiple tools** in a single step when appropriate.
 """
 
 # ── Lazy singleton agent ──────────────────────────────────────────────────
@@ -113,11 +118,14 @@ async def run_agent(user_message: str, session_id: Optional[str] = None) -> Dict
     if session_id:
         chat_history = _session_history.setdefault(session_id, [])
 
+    usage_callback = UsageMetadataCallbackHandler()
+
     # Feed history to the agent (limited to last 12 messages for efficiency)
     result = await executor.ainvoke({
         "input": user_message,
-        "chat_history": chat_history[-12:]
-    })
+        "chat_history": chat_history[-12:],
+        "today": datetime.now(ZoneInfo(settings.BUSINESS_TIMEZONE)).strftime("%A, %Y-%m-%d"),
+    }, config={"callbacks": [usage_callback]})
 
     reply: str = result.get("output", "")
 
@@ -134,9 +142,15 @@ async def run_agent(user_message: str, session_id: Optional[str] = None) -> Dict
         action = step[0]
         tools_called.append(action.tool)
 
-    # Token usage — AgentExecutor doesn't surface this directly, so we
-    # return None for now.  (Will be wired via callbacks in a later step.)
+    # Token usage, summed over every model call in this turn
     usage: Optional[TokenUsage] = None
+    if usage_callback.usage_metadata:
+        counts = usage_callback.usage_metadata.values()
+        usage = TokenUsage(
+            prompt_tokens=sum(c["input_tokens"] for c in counts),
+            completion_tokens=sum(c["output_tokens"] for c in counts),
+            total_tokens=sum(c["total_tokens"] for c in counts),
+        )
 
     return {
         "reply": reply,

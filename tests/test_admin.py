@@ -5,14 +5,28 @@ Integration tests for the admin FastAPI routes.
 from __future__ import annotations
 
 from datetime import datetime
+from zoneinfo import ZoneInfo
+
+import pytest
 from fastapi.testclient import TestClient
 
+from app.core.settings import settings
 from app.main import app
 from app.db.session import get_db_session
 from app.db import crud
 
 client = TestClient(app)
-HEADERS = {"X-Admin-API-Key": "dev_secret_key_123"}
+HEADERS = {"X-Admin-API-Key": "test-admin-key"}
+
+
+@pytest.fixture(autouse=True)
+def admin_key(monkeypatch):
+    monkeypatch.setattr(settings, "ADMIN_API_KEY", "test-admin-key")
+
+
+def business_now() -> datetime:
+    """The endpoint works in business time, so the test must too (CI runs in UTC)."""
+    return datetime.now(ZoneInfo(settings.BUSINESS_TIMEZONE)).replace(tzinfo=None)
 
 
 def test_admin_auth_failed():
@@ -58,7 +72,7 @@ def test_admin_stats_and_bookings_populated():
             booking_id="BK-ADMIN-1",
             customer_id=cust.id,
             service="facial",
-            datetime_val=datetime.now(),
+            datetime_val=business_now(),
             status="confirmed",
             notes="Requires extra buffer",
         )
@@ -67,7 +81,7 @@ def test_admin_stats_and_bookings_populated():
             booking_id="BK-ADMIN-2",
             customer_id=cust.id,
             service="massage",
-            datetime_val=datetime.now(),
+            datetime_val=business_now(),
             status="no-show",
         )
 

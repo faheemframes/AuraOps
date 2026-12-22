@@ -1,0 +1,446 @@
+{
+  "model": "qwen2.5:3b",
+  "total_cases": 32,
+  "tool_accuracy_pct": 87.5,
+  "errors": 0,
+  "average_quality_score": 0.97,
+  "latency_mean_ms": 2337.0,
+  "latency_p50_ms": 2059.7,
+  "latency_p95_ms": 4552.2,
+  "results": [
+    {
+      "case_id": "TC-01",
+      "category": "FAQ - Hours",
+      "prompt": "What are your business opening hours on weekdays?",
+      "expected_tool": "faq_lookup",
+      "actual_tools": [
+        "faq_lookup"
+      ],
+      "tool_matched": true,
+      "latency_ms": 5267.65,
+      "output_length": 129,
+      "quality_score": 1.0,
+      "error": null
+    },
+    {
+      "case_id": "TC-02",
+      "category": "FAQ - Hours",
+      "prompt": "Are you open on Sundays?",
+      "expected_tool": "faq_lookup",
+      "actual_tools": [
+        "faq_lookup"
+      ],
+      "tool_matched": true,
+      "latency_ms": 1464.75,
+      "output_length": 103,
+      "quality_score": 1.0,
+      "error": null
+    },
+    {
+      "case_id": "TC-03",
+      "category": "FAQ - Hours",
+      "prompt": "What time do you close on Saturday?",
+      "expected_tool": "faq_lookup",
+      "actual_tools": [
+        "faq_lookup"
+      ],
+      "tool_matched": true,
+      "latency_ms": 1288.51,
+      "output_length": 89,
+      "quality_score": 1.0,
+      "error": null
+    },
+    {
+      "case_id": "TC-04",
+      "category": "FAQ - Pricing",
+      "prompt": "How much does a standard haircut cost?",
+      "expected_tool": "faq_lookup",
+      "actual_tools": [
+        "faq_lookup"
+      ],
+      "tool_matched": true,
+      "latency_ms": 1155.18,
+      "output_length": 39,
+      "quality_score": 1.0,
+      "error": null
+    },
+    {
+      "case_id": "TC-05",
+      "category": "FAQ - Pricing",
+      "prompt": "What do you charge for a 60 minute deep tissue massage?",
+      "expected_tool": "faq_lookup",
+      "actual_tools": [
+        "faq_lookup"
+      ],
+      "tool_matched": true,
+      "latency_ms": 1261.24,
+      "output_length": 47,
+      "quality_score": 1.0,
+      "error": null
+    },
+    {
+      "case_id": "TC-06",
+      "category": "FAQ - Pricing",
+      "prompt": "Is the initial consultation free?",
+      "expected_tool": "faq_lookup",
+      "actual_tools": [
+        "faq_lookup"
+      ],
+      "tool_matched": true,
+      "latency_ms": 2093.89,
+      "output_length": 187,
+      "quality_score": 1.0,
+      "error": null
+    },
+    {
+      "case_id": "TC-07",
+      "category": "FAQ - Pricing",
+      "prompt": "How much is a facial?",
+      "expected_tool": "faq_lookup",
+      "actual_tools": [
+        "faq_lookup"
+      ],
+      "tool_matched": true,
+      "latency_ms": 1234.81,
+      "output_length": 19,
+      "quality_score": 1.0,
+      "error": null
+    },
+    {
+      "case_id": "TC-08",
+      "category": "FAQ - Policy",
+      "prompt": "What is your cancellation policy?",
+      "expected_tool": "faq_lookup",
+      "actual_tools": [
+        "faq_lookup"
+      ],
+      "tool_matched": true,
+      "latency_ms": 2368.17,
+      "output_length": 239,
+      "quality_score": 1.0,
+      "error": null
+    },
+    {
+      "case_id": "TC-09",
+      "category": "FAQ - Policy",
+      "prompt": "Is there a fee if I cancel an hour before my appointment?",
+      "expected_tool": "faq_lookup",
+      "actual_tools": [
+        "faq_lookup"
+      ],
+      "tool_matched": true,
+      "latency_ms": 2239.86,
+      "output_length": 151,
+      "quality_score": 1.0,
+      "error": null
+    },
+    {
+      "case_id": "TC-10",
+      "category": "FAQ - Location",
+      "prompt": "Where are you located?",
+      "expected_tool": "faq_lookup",
+      "actual_tools": [],
+      "tool_matched": false,
+      "latency_ms": 868.73,
+      "output_length": 75,
+      "quality_score": 1.0,
+      "error": null
+    },
+    {
+      "case_id": "TC-11",
+      "category": "FAQ - Parking",
+      "prompt": "Is there anywhere to park my car?",
+      "expected_tool": "faq_lookup",
+      "actual_tools": [
+        "faq_lookup"
+      ],
+      "tool_matched": true,
+      "latency_ms": 2025.57,
+      "output_length": 152,
+      "quality_score": 1.0,
+      "error": null
+    },
+    {
+      "case_id": "TC-12",
+      "category": "FAQ - Payment",
+      "prompt": "Do you take Apple Pay?",
+      "expected_tool": "faq_lookup",
+      "actual_tools": [
+        "faq_lookup"
+      ],
+      "tool_matched": true,
+      "latency_ms": 1581.4,
+      "output_length": 104,
+      "quality_score": 1.0,
+      "error": null
+    },
+    {
+      "case_id": "TC-13",
+      "category": "FAQ - Amenities",
+      "prompt": "Do you have wifi for guests?",
+      "expected_tool": "faq_lookup",
+      "actual_tools": [
+        "faq_lookup"
+      ],
+      "tool_matched": true,
+      "latency_ms": 1943.25,
+      "output_length": 159,
+      "quality_score": 1.0,
+      "error": null
+    },
+    {
+      "case_id": "TC-14",
+      "category": "FAQ - Services",
+      "prompt": "Which services do you offer?",
+      "expected_tool": "faq_lookup",
+      "actual_tools": [
+        "faq_lookup"
+      ],
+      "tool_matched": true,
+      "latency_ms": 2004.77,
+      "output_length": 176,
+      "quality_score": 1.0,
+      "error": null
+    },
+    {
+      "case_id": "TC-15",
+      "category": "FAQ - Walk-in",
+      "prompt": "Can I just walk in without an appointment?",
+      "expected_tool": "faq_lookup",
+      "actual_tools": [],
+      "tool_matched": false,
+      "latency_ms": 873.36,
+      "output_length": 116,
+      "quality_score": 1.0,
+      "error": null
+    },
+    {
+      "case_id": "TC-16",
+      "category": "FAQ - Hygiene",
+      "prompt": "How do you clean your tools between clients?",
+      "expected_tool": "faq_lookup",
+      "actual_tools": [],
+      "tool_matched": false,
+      "latency_ms": 789.92,
+      "output_length": 130,
+      "quality_score": 0.0,
+      "error": null
+    },
+    {
+      "case_id": "TC-17",
+      "category": "Booking - Slots",
+      "prompt": "Are there any available slots for a haircut tomorrow?",
+      "expected_tool": "calendar_list_slots",
+      "actual_tools": [
+        "calendar_list_slots"
+      ],
+      "tool_matched": true,
+      "latency_ms": 4402.14,
+      "output_length": 251,
+      "quality_score": 1.0,
+      "error": null
+    },
+    {
+      "case_id": "TC-18",
+      "category": "Booking - Slots",
+      "prompt": "What times are free for a massage on 2027-01-12?",
+      "expected_tool": "calendar_list_slots",
+      "actual_tools": [
+        "calendar_list_slots"
+      ],
+      "tool_matched": true,
+      "latency_ms": 4541.41,
+      "output_length": 257,
+      "quality_score": 1.0,
+      "error": null
+    },
+    {
+      "case_id": "TC-19",
+      "category": "Booking - Slots",
+      "prompt": "Can I get a facial next Tuesday? What is open?",
+      "expected_tool": "calendar_list_slots",
+      "actual_tools": [
+        "calendar_list_slots"
+      ],
+      "tool_matched": true,
+      "latency_ms": 4115.22,
+      "output_length": 216,
+      "quality_score": 1.0,
+      "error": null
+    },
+    {
+      "case_id": "TC-20",
+      "category": "Booking - Slots",
+      "prompt": "Show me consultation availability for 2027-01-14.",
+      "expected_tool": "calendar_list_slots",
+      "actual_tools": [
+        "calendar_list_slots"
+      ],
+      "tool_matched": true,
+      "latency_ms": 4552.18,
+      "output_length": 217,
+      "quality_score": 1.0,
+      "error": null
+    },
+    {
+      "case_id": "TC-21",
+      "category": "Booking - Slots",
+      "prompt": "I want to book a hair coloring for tomorrow. What slots do you have?",
+      "expected_tool": "calendar_list_slots",
+      "actual_tools": [
+        "calendar_list_slots"
+      ],
+      "tool_matched": true,
+      "latency_ms": 3801.47,
+      "output_length": 183,
+      "quality_score": 1.0,
+      "error": null
+    },
+    {
+      "case_id": "TC-22",
+      "category": "Booking - Slots",
+      "prompt": "Is anyone free for a haircut on 2027-01-15?",
+      "expected_tool": "calendar_list_slots",
+      "actual_tools": [
+        "calendar_list_slots"
+      ],
+      "tool_matched": true,
+      "latency_ms": 4386.0,
+      "output_length": 219,
+      "quality_score": 1.0,
+      "error": null
+    },
+    {
+      "case_id": "TC-23",
+      "category": "CRM - Registration",
+      "prompt": "Please register me as a new client: Michael Green, phone 555-8976, email michael@green.com",
+      "expected_tool": "db_create_customer",
+      "actual_tools": [
+        "db_create_customer"
+      ],
+      "tool_matched": true,
+      "latency_ms": 2878.42,
+      "output_length": 173,
+      "quality_score": 1.0,
+      "error": null
+    },
+    {
+      "case_id": "TC-24",
+      "category": "CRM - Registration",
+      "prompt": "I'm a new customer. Name: Sara Khan, phone 555-0142. Please add me to your system.",
+      "expected_tool": "db_create_customer",
+      "actual_tools": [
+        "db_create_customer"
+      ],
+      "tool_matched": true,
+      "latency_ms": 2772.91,
+      "output_length": 168,
+      "quality_score": 1.0,
+      "error": null
+    },
+    {
+      "case_id": "TC-25",
+      "category": "CRM - Registration",
+      "prompt": "Create a customer record for Leo Park, email leo@example.com",
+      "expected_tool": "db_create_customer",
+      "actual_tools": [
+        "db_create_customer"
+      ],
+      "tool_matched": true,
+      "latency_ms": 2619.72,
+      "output_length": 183,
+      "quality_score": 1.0,
+      "error": null
+    },
+    {
+      "case_id": "TC-26",
+      "category": "No-show risk",
+      "prompt": "Check the no-show risk for customer David, who has a massage booked at 18:00.",
+      "expected_tool": "predict_no_show",
+      "actual_tools": [
+        "predict_no_show"
+      ],
+      "tool_matched": true,
+      "latency_ms": 3086.1,
+      "output_length": 169,
+      "quality_score": 1.0,
+      "error": null
+    },
+    {
+      "case_id": "TC-27",
+      "category": "No-show risk",
+      "prompt": "For staff use: is Priya's 9:00 haircut at high risk of a no-show?",
+      "expected_tool": "predict_no_show",
+      "actual_tools": [
+        "predict_no_show"
+      ],
+      "tool_matched": true,
+      "latency_ms": 3045.43,
+      "output_length": 86,
+      "quality_score": 1.0,
+      "error": null
+    },
+    {
+      "case_id": "TC-28",
+      "category": "No tool needed",
+      "prompt": "Hello!",
+      "expected_tool": null,
+      "actual_tools": [],
+      "tool_matched": true,
+      "latency_ms": 589.19,
+      "output_length": 34,
+      "quality_score": 1.0,
+      "error": null
+    },
+    {
+      "case_id": "TC-29",
+      "category": "No tool needed",
+      "prompt": "Thanks, that's all I needed.",
+      "expected_tool": null,
+      "actual_tools": [
+        "faq_lookup"
+      ],
+      "tool_matched": false,
+      "latency_ms": 3349.02,
+      "output_length": 146,
+      "quality_score": 1.0,
+      "error": null
+    },
+    {
+      "case_id": "TC-30",
+      "category": "No tool needed",
+      "prompt": "Good morning, how are you?",
+      "expected_tool": null,
+      "actual_tools": [],
+      "tool_matched": true,
+      "latency_ms": 592.41,
+      "output_length": 57,
+      "quality_score": 1.0,
+      "error": null
+    },
+    {
+      "case_id": "TC-31",
+      "category": "No tool needed",
+      "prompt": "Bye, have a nice day.",
+      "expected_tool": null,
+      "actual_tools": [],
+      "tool_matched": true,
+      "latency_ms": 732.64,
+      "output_length": 83,
+      "quality_score": 1.0,
+      "error": null
+    },
+    {
+      "case_id": "TC-32",
+      "category": "No tool needed",
+      "prompt": "I'd like to book something.",
+      "expected_tool": null,
+      "actual_tools": [],
+      "tool_matched": true,
+      "latency_ms": 857.83,
+      "output_length": 111,
+      "quality_score": 1.0,
+      "error": null
+    }
+  ]
+}

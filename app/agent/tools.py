@@ -153,7 +153,9 @@ def calendar_list_slots(service: str, date_pref: str) -> List[dict]:
         try:
             return gcal_client.get_free_slots(service=service, date_pref=date_pref)
         except Exception:
-            logger.exception("Google Calendar API failed, falling back to stubs")
+            # Never invent availability when a real calendar is configured but unreachable.
+            logger.exception("Google Calendar API failed")
+            return [{"error": "The calendar is unavailable. Ask the customer to try again shortly."}]
 
     return _stub_list_slots(service, date_pref)
 
@@ -171,8 +173,7 @@ def calendar_create_event(customer: str, service: str, start_time: str) -> dict:
         start_time: ISO‑8601 start time for the appointment.
     """
     logger.info(
-        "🔧 calendar_create_event  customer=%s  service=%s  time=%s",
-        customer,
+        "🔧 calendar_create_event  service=%s  time=%s",
         service,
         start_time,
     )
@@ -213,7 +214,7 @@ def calendar_create_event(customer: str, service: str, start_time: str) -> dict:
             # Look up customer by exact name or create a placeholder customer record
             db_cust = crud.get_customer_by_name(db, customer)
             if not db_cust:
-                logger.info("Customer '%s' not found. Creating placeholder customer.", customer)
+                logger.info("Customer not found. Creating placeholder customer.")
                 db_cust = crud.create_customer(db, name=customer)
 
             crud.create_booking(
@@ -249,7 +250,7 @@ def db_create_customer(name: str, phone: str = "", email: str = "") -> dict:
         phone: Phone number (optional).
         email: Email address (optional).
     """
-    logger.info("🔧 db_create_customer  name=%s  phone=%s  email=%s", name, phone, email)
+    logger.info("🔧 db_create_customer  has_phone=%s  has_email=%s", bool(phone), bool(email))
 
     with get_db_session() as db:
         # Check if customer already exists by phone or email
@@ -294,10 +295,9 @@ def db_log_booking(booking_id: str, customer_id: str, notes: str = "") -> str:
         notes: Any additional notes about the booking.
     """
     logger.info(
-        "🔧 db_log_booking  booking=%s  customer=%s  notes=%s",
+        "🔧 db_log_booking  booking=%s  customer=%s",
         booking_id,
         customer_id,
-        notes,
     )
     with get_db_session() as db:
         booking = crud.update_booking_notes_and_customer(
@@ -379,13 +379,12 @@ def predict_no_show(customer_name: str, service: str, hour_of_day: int) -> dict:
         hour_of_day: Hour of the appointment (0–23).
     """
     logger.info(
-        "🔧 predict_no_show  customer=%s  service=%s  hour=%d",
-        customer_name,
+        "🔧 predict_no_show  service=%s  hour=%d",
         service,
         hour_of_day,
     )
 
-    age = 35  # default baseline age
+    age = None  # not collected; the model fills in the training median
     days_until_appointment = 1  # default fallback
     past_no_shows = 0  # default fallback
     day_of_week = 0  # default Monday

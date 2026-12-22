@@ -56,7 +56,14 @@ async def test_evaluation_harness_single_case_success():
 @pytest.mark.asyncio
 async def test_evaluation_harness_suite_aggregation():
     """Test full suite evaluation, aggregate calculations, and report generation."""
-    harness = AgentEvaluationHarness(BENCHMARK_CASES[:3])
+    harness = AgentEvaluationHarness([
+        {"id": "A", "category": "FAQ", "prompt": "What are your hours?", "expected_tool": "faq_lookup",
+         "required_facts": ["9", "monday"]},
+        {"id": "B", "category": "FAQ", "prompt": "How much does a haircut cost?", "expected_tool": "faq_lookup",
+         "required_facts": ["30"]},
+        {"id": "C", "category": "FAQ", "prompt": "Can I cancel?", "expected_tool": "faq_lookup",
+         "required_facts": ["2 hours"]},
+    ])
 
     def mock_agent_side_effect(prompt, session_id=None):
         if "hours" in prompt.lower():

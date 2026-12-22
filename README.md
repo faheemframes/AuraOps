@@ -28,11 +28,11 @@ Protected by `X-Admin-API-Key` and backed by live `/admin/stats` and `/admin/boo
 ## 🌟 Key Capabilities (Aligned with Enterprise AI Stack)
 
 1. **RAG Knowledge Base with Qdrant Vector DB**: Semantic search across business policies, operating hours, and service catalogs powered by `qdrant-client` and dense embeddings.
-2. **LangChain Tool-Calling Agent**: Dynamic intent routing and multi-step reasoning (`create_tool_calling_agent` + `AgentExecutor`) supporting OpenAI and Azure OpenAI.
+2. **LangChain Tool-Calling Agent**: Dynamic intent routing and multi-step reasoning (`create_tool_calling_agent` + `AgentExecutor`) with OpenAI or any OpenAI-compatible server (set `OPENAI_BASE_URL`, e.g. a local Ollama).
 3. **Agentic System & Tool Ecosystem**: 6 specialized tools for real-time Google Calendar scheduling, CRM customer management, audit logging, and risk inference.
-4. **Evaluation Harness**: Built-in benchmark suite (`evals/evaluate_agent.py` and `tests/test_eval_harness.py`) measuring tool routing accuracy, end-to-end response latency (mean, p50, p95), and factual response quality.
+4. **Evaluation Harness**: Built-in benchmark suite (`evals/evaluate_agent.py` and `tests/test_eval_harness.py`) measuring tool routing accuracy, end-to-end response latency (mean, p50, p95), and required-fact coverage.
 5. **Production Containerization**: Multi-stage `Dockerfile` (Node 20 frontend compilation + Python 3.11 backend) paired with `docker-compose.yml` for unified deployment with PostgreSQL.
-6. **Git-based CI/CD**: Automated GitHub Actions workflow (`.github/workflows/ci.yml`) validating unit tests, RAG similarity search, agent evaluation benchmarks, and container builds.
+6. **Git-based CI/CD**: Automated GitHub Actions workflow (`.github/workflows/ci.yml`) running unit tests, RAG retrieval tests, evaluation-harness tests (mocked model), and frontend and container builds.
 
 ---
 
@@ -46,7 +46,7 @@ auraops/
 ├── app/
 │   ├── main.py                  # FastAPI entry‑point & metrics registry
 │   ├── core/
-│   │   ├── settings.py          # Env configuration (LLM, Qdrant, Azure, Calendar, DB)
+│   │   ├── settings.py          # Env configuration (LLM, Qdrant, Calendar, DB)
 │   │   └── security.py          # Admin API key auth & in-memory sliding IP rate limiter
 │   ├── rag/
 │   │   ├── __init__.py          # RAG module exports
@@ -115,10 +115,10 @@ pip install -r requirements.txt
 cp .env.example .env
 # → Edit .env: set OPENAI_API_KEY (required)
 # → Optionally set Google Calendar variables
-# → Optionally change ADMIN_API_KEY from the default
+# → Set ADMIN_API_KEY to open the admin dashboard
 
-# 4. Train the ML model (first time only)
-python ml/train.py
+# 4. Optional: retrain the ML model (a trained copy is included)
+python -m ml.train
 
 # 5. Initialize Database
 alembic upgrade head
@@ -176,11 +176,20 @@ AuraOps uses **Qdrant** for semantic retrieval across the business knowledge bas
 AuraOps includes an automated benchmark harness to evaluate agent performance across 3 key operational dimensions:
 1. **Tool-Routing Accuracy**: Asserts that customer intents are routed to the expected tool (`faq_lookup`, `calendar_list_slots`, `predict_no_show`, etc.).
 2. **Execution Latency**: Quantifies response speed with mean, p50, and p95 latency percentiles.
-3. **Response Quality & Factuality**: Validates that required facts (hours, pricing, cancellation terms) are present in the final reply.
+3. **Fact Coverage**: Checks by keyword match that required facts (hours, pricing, cancellation terms) are in the final reply.
+
+Measured on 32 single-turn cases (temperature 0, one run, Apple M4, served by Ollama with `nomic-embed-text` embeddings):
+
+| Model | Correct tool choice | Fact coverage | p50 latency | p95 latency | Failed runs |
+|---|---:|---:|---:|---:|---:|
+| Qwen 2.5 3B | **28/32 (87.5%)** | 0.97 | 2.1 s | 4.6 s | 0 |
+| Llama 3.2 3B | 26/32 (81.2%) | 0.81 | 7.2 s | 9.5 s | 2 |
+
+Both models sometimes answer policy questions without looking them up, and Llama also calls tools for simple greetings. Fact coverage is a keyword match, so it cannot catch every wrong answer. Full outputs are in `evals/report_*.json`.
 
 ```bash
-# Run the evaluation benchmark
-python evals/evaluate_agent.py
+# Run the evaluation benchmark (use a throwaway database: the tools write to it)
+DATABASE_URL=sqlite:///./eval.db python evals/evaluate_agent.py
 
 # Run all automated tests including the evaluation regression suite
 pytest -v tests/
@@ -246,7 +255,7 @@ BUSINESS_TIMEZONE=Asia/Karachi
 | `LLM_TEMPERATURE`             | `0.3`                         | Sampling temperature                           |
 | `LOG_LEVEL`                   | `INFO`                        | Python log level                               |
 | `DATABASE_URL`                | `sqlite:///./receptionist.db` | Database URL (SQLite or PostgreSQL)             |
-| `ADMIN_API_KEY`               | `dev_secret_key_123`          | API key for admin dashboard endpoints          |
+| `ADMIN_API_KEY`               | `""`                          | Admin dashboard key (empty = admin closed)     |
 | `CHAT_RATE_LIMIT_PER_MINUTE`  | `60`                          | Max chat requests per IP per minute             |
 | `GOOGLE_SERVICE_ACCOUNT_FILE` | `""`                          | Path to service account JSON (empty = stubs)   |
 | `GOOGLE_CALENDAR_ID`          | `primary`                     | Target calendar ID                             |
@@ -305,7 +314,7 @@ Returns aggregated booking stats, service breakdown, and system metrics.
 {"age": 30, "days_until_appointment": 5, "past_no_shows": 1, "appointment_hour": 14, "day_of_week": 1}
 
 // Response
-{"no_show_probability": 0.186, "risk_level": "medium"}
+{"no_show_probability": 0.364, "risk_level": "high"}
 ```
 
 Interactive API docs: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
@@ -317,7 +326,7 @@ Interactive API docs: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
 ### Docker Compose (recommended)
 
 ```bash
-# Set your environment variables in .env
+# Set your environment variables in .env (POSTGRES_PASSWORD and ADMIN_API_KEY are required)
 docker-compose up --build
 ```
 
@@ -337,7 +346,7 @@ This launches:
 
 ## Security
 
-- **Admin auth**: All `/admin/*` endpoints require `X-Admin-API-Key` header. Change the default key before deploying.
+- **Admin auth**: All `/admin/*` endpoints require `X-Admin-API-Key` header. There is no default key: admin routes return 503 until `ADMIN_API_KEY` is set.
 - **Rate limiting**: In-memory per-IP limiter on `/chat` (default: 60 req/min). Exceeding returns HTTP 429.
 - **CORS**: Configured to allow all origins in dev. Restrict `allow_origins` in production.
 - **Secrets**: All credentials loaded from environment variables, never committed to git.
